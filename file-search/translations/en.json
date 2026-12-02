@@ -9,6 +9,7 @@
   "cat_packages": "Packages",
   "cat_video": "Video",
   "copied_entry": "Path copied to clipboard",
+  "copied_file": "File copied",
   "copied_name": "Name copied to clipboard",
   "counts": "{shown} shown · {total} indexed",
   "counts_disks": " · {disks} external",
@@ -25,6 +26,7 @@
     "reindex_title": "Rebuild search index"
   },
   "menu": {
+    "copy_file": "Copy file",
     "copy_name": "Copy name",
     "copy_path": "Copy full path",
     "open": "Open",
@@ -99,6 +101,8 @@
   },
   "space_capped": "Showing the {count} biggest files of this type",
   "space_common_path": "In {path}",
+  "space_done": "Scan of {path} finished",
+  "space_done_open": "Show folder",
   "space_elapsed_reduce": "Building the index… {time}",
   "space_elapsed_scan": "Scanning… {time}",
   "space_err": {

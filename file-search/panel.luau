@@ -393,6 +393,7 @@ local function openResultMenu(rel)
             { id = "open", label = shared.tr("menu.open") },
             { id = "reveal", label = shared.tr("menu.reveal") },
             { kind = "separator" },
+            { id = "copy_file", label = shared.tr("menu.copy_file") },
             { id = "copy_path", label = shared.tr("menu.copy_path") },
             { id = "copy_name", label = shared.tr("menu.copy_name") },
         },
@@ -1350,6 +1351,13 @@ function onResultMenu(action, context)
         openEntry(context)
     elseif action == "reveal" then
         revealEntry(context)
+    elseif action == "copy_file" then
+        local path = shared.absolutePath(context)
+        if path == nil then
+            rejectRecord(context)
+        else
+            shared.copyFile(path)
+        end
     elseif action == "copy_path" then
         copyEntry(context)
     elseif action == "copy_name" then
@@ -1363,6 +1371,13 @@ function onSpaceMenu(action, context)
         return
     end
     space.menuAction(action, context)
+end
+
+-- Action button of the "scan finished" notification.
+function onSpaceNotify(action, context)
+    if action == "reveal" and type(context) == "string" and context:sub(1, 1) == "/" then
+        shared.revealPath(context)
+    end
 end
 
 -- Opens the settings window on this plugin's own page.

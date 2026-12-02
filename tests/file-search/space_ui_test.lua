@@ -331,8 +331,8 @@ do
     space.step()
     tree = space.render()
     local left = find(tree, "space-left")
-    eq(find(left, "space-progress").kind, "progress", "a ui.progress bar")
-    eq(find(left, "space-progress").props.progress, 0.5, "bar fraction")
+    eq(find(left, "space-progress").kind, "ring", "a ui.ring gauge")
+    eq(find(left, "space-progress").props.progress, 0.5, "ring fraction")
     eq(text(left, "space-progress-text"), "space_progress_scan:50", "estimate label")
     eq(text(left, "space-msg"), "space_rescanning", "old numbers hint")
     files[runs[2].argv[11] .. ".phase"] = { text = "reduce", mtime = 0 }
@@ -838,7 +838,7 @@ do
     local copied = {}
     local function wire()
         menus, closed, copied = {}, 0, {}
-        noctalia.copyToClipboard = function(text, mime) table.insert(copied, { text, mime }) end
+        noctalia.copyToClipboard = function(text, mime) table.insert(copied, { text, mime }) return true end
         noctalia.tr = function(key) return key end
     end
     local function btn(tree, text) return find(rowOf(tree, "space-row-", text), "name-btn") end
@@ -847,7 +847,8 @@ do
         local want = {
             { kind = "header", label = header }, { id = "open", label = "menu.open" },
             { id = "reveal", label = "menu.reveal" }, { kind = "separator" },
-            { id = "copy_path", label = "menu.copy_path" }, { id = "copy_name", label = "menu.copy_name" },
+            { id = "copy_file", label = "menu.copy_file" }, { id = "copy_path", label = "menu.copy_path" },
+            { id = "copy_name", label = "menu.copy_name" },
         }
         eq(#spec.items, #want, "item count")
         for i, w in ipairs(want) do
@@ -924,6 +925,10 @@ do
     eq(copied[2][1], "<a&\"b\nc>", "copy_name last segment")
     eq(notes[#notes], "copied_name", "copy_name notice")
     eq(closed, 1, "copy keeps the panel")
+    space.menuAction("copy_file", hp)
+    eq(copied[3][1], "copy\nfile:///x%20y/%3Ca%26%22b%0Ac%3E", "copy_file payload is percent-encoded")
+    eq(copied[3][2], "x-special/gnome-copied-files", "copy_file mime")
+    eq(notes[#notes], "copied_file", "copy_file notice")
     runs, notes = {}, {}
     space.menuAction("open", "/missing/file")
     space.menuAction("reveal", "/missing/file")
@@ -933,9 +938,10 @@ do
     eq(closed, 1, "missing open keeps the panel")
     for _, bad in ipairs({ 5, "rel/path", "", false }) do
         space.menuAction("copy_path", bad)
+        space.menuAction("copy_file", bad)
         space.menuAction("open", bad)
     end
-    eq(#copied, 2, "bad context: no copy")
+    eq(#copied, 3, "bad context: no copy")
     eq(#runs, 0, "bad context: nothing runs")
 end
 

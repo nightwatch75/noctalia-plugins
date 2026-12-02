@@ -81,6 +81,7 @@ On a result row:
 |------------------------|----------------------------------------------------|
 | Open                   | Same as a left click                              |
 | Show in file manager   | Open the containing folder with the item selected |
+| Copy file              | Copy the file like a file manager does; Ctrl+V pastes it in Thunar, Nautilus, Luciole… |
 | Copy full path         | Put the absolute path on the clipboard            |
 | Copy name              | Put just the file or folder name on the clipboard |
 
@@ -189,7 +190,9 @@ type; a line above the list says when it shows only those 10. When all the
 files listed are in one folder, that folder is shown once above the list. The search button goes back to the Search tab and
 restricts the search to the current folder, if it is inside the search folder;
 for any other folder it shows a notice. Right-click a row of the list for
-open / show in file manager / copy path / copy name.
+open / show in file manager / copy file / copy path / copy name. While a
+scan runs, a ring shows the progress; a scan longer than 30 seconds ends with a
+notification that has a *Show folder* button.
 
 ### Launcher
 

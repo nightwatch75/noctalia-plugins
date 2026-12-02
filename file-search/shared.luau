@@ -142,6 +142,21 @@ function shared.revealPath(path)
     end
 end
 
+-- Puts the file on the clipboard the way a file manager's Copy does
+-- (x-special/gnome-copied-files: Thunar, Nautilus and Luciole paste it).
+function shared.copyFile(path)
+    if path == "" or not noctalia.fileExists(path) then
+        noctalia.notify(shared.tr("title"), shared.tr("space_gone", { path = path }))
+        return
+    end
+    local uri = "file://" .. path:gsub("[^%w%-%._~/]", function(c)
+        return string.format("%%%02X", c:byte())
+    end)
+    if noctalia.copyToClipboard("copy\n" .. uri, "x-special/gnome-copied-files") then
+        noctalia.notify(shared.tr("title"), shared.tr("copied_file"))
+    end
+end
+
 -- ── fzf capability + scoring ─────────────────────────────────────────────────
 
 -- Sets schemeSupported from `fzf --version` (--scheme needs fzf >= 0.36); one spawn per script load.
