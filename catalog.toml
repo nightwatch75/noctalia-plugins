@@ -11,15 +11,21 @@
 [[plugin]]
 id = "nightwatch75/dns-switcher"
 name = "DNS Switcher"
-version = "0.5.1"
-updated_at = 1795595902
+version = "0.6.0"
+updated_at = 1796221439
 added_at = 1783852430
 author = "nightwatch75"
 license = "MIT"
 icon = "world"
 description = "Switch the system DNS between popular providers, custom servers, or the ISP default (NetworkManager)."
-plugin_api = 48
+plugin_api = 56
 tags = ["bar", "panel", "service", "network", "privacy"]
+
+[[plugin.release]]
+plugin_api = 48
+version = "0.5.1"
+updated_at = 1795595902
+rev = "65525b641c08820d974b94117c42fae2b807c794"
 
 [[plugin.release]]
 plugin_api = 42
