@@ -14,7 +14,7 @@
 
 id = "nightwatch75/file-search"
 name = "File Search"
-version = "0.7.0"
+version = "0.8.0"
 # 56 for noctalia.openPath / revealPath (open and reveal-in-file-manager are
 # host calls, no xdg-open/gdbus spawn). The rest of the floor, all below it:
 # 33 for `revealKey` on ui.scroll: the result list follows the keyboard
@@ -95,6 +95,15 @@ type = "bool"
 label_key = "settings.space_skip_external.label"
 description_key = "settings.space_skip_external.description"
 default = true
+
+[[setting]]
+key = "history_size"
+type = "int"
+label_key = "settings.history_size.label"
+description_key = "settings.history_size.description"
+default = 10
+min = 0
+max = 50
 
 [[setting]]
 key = "max_results"

@@ -267,4 +267,33 @@ do
     noctalia.runAsync = runAsync
 end
 
+-- Search history: shown while the box is empty (even with the empty-query
+-- result list loaded), hidden once something is typed.
+do
+    local files = {}
+    local oldRead, oldWrite = noctalia.readFile, noctalia.writeFile
+    noctalia.readFile = function(path) return files[path] end
+    noctalia.writeFile = function(path, text) files[path] = text return true end
+    noctalia.removeFile = function(path) files[path] = nil return true end
+    files["/data/history.txt"] = "time sheet 2026\n'lastVersion\n"
+    onClose()
+    onOpen(nil)
+    for _, done in ipairs(searches) do done({ stdout = "a.txt\nb.txt\n", timedOut = false }) end
+    assert(find(rendered, "hist-use-1").props.text == "time sheet 2026", "history row 1")
+    assert(find(rendered, "hist-use-2").props.text == "'lastVersion", "history row 2")
+    assert(find(rendered, "hit-1") == nil, "history replaces the empty-query result list")
+    onQueryChanged("abc")
+    searches[#searches]({ stdout = "a.txt\n", timedOut = false })
+    assert(find(rendered, "hist-use-1") == nil and find(rendered, "hit-1") ~= nil, "typing brings the results back")
+    onQueryChanged("")
+    searches[#searches]({ stdout = "a.txt\n", timedOut = false })
+    find(rendered, "hist-use-2").props.onClick()
+    assert(files["/data/history.txt"] == "'lastVersion\ntime sheet 2026\n", "picked entry moves to the top")
+    onQueryChanged("")
+    searches[#searches]({ stdout = "a.txt\n", timedOut = false })
+    find(rendered, "hist-clear").props.onClick()
+    assert(files["/data/history.txt"] == nil or files["/data/history.txt"] == "", "clear all empties the file")
+    noctalia.readFile, noctalia.writeFile, noctalia.removeFile = oldRead, oldWrite, nil
+end
+
 print("file-search panel tab tests: ok")

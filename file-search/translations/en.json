@@ -18,6 +18,9 @@
   "err_index": "Failed to index the search folder",
   "err_no_fzf": "fzf not found — install fzf to use this plugin",
   "err_spawn": "Could not run the search command",
+  "history_clear": "Clear all",
+  "history_remove": "Remove from history",
+  "history_title": "Recent searches",
   "index_missing": "External disks are only indexed on demand — press ↻ to index this scope",
   "launcher": {
     "index_missing": "No index for this scope yet",
@@ -69,6 +72,10 @@
     "glyph": {
       "description": "Icon shown on the bar.",
       "label": "Glyph"
+    },
+    "history_size": {
+      "description": "How many recent searches the panel remembers. 0 turns the history off and deletes it.",
+      "label": "Search history size"
     },
     "max_results": {
       "description": "How many matches the panel lists at most.",

@@ -107,6 +107,15 @@ The panel keeps a one-line reminder of them above the results.
 A lowercase query is case-insensitive; one uppercase letter anywhere makes it
 case-sensitive. There is no regex — fzf does not have one.
 
+### Search history
+
+When the query box is empty, the panel lists your recent searches, newest
+first. Click one to run it again; ✕ removes one entry and *Clear all* removes
+them all. A search is saved when it led to an action: you opened a result,
+pressed *Search* or picked it from this list. Queries are stored as typed, so
+fzf operators come back unchanged. The list lives in `history.txt` in the
+plugin data folder; `history_size = 0` turns it off and deletes the file.
+
 The ranking button switches how matches are scored:
 
 | Ranking | Effect |
@@ -234,6 +243,7 @@ results whenever the index is out of date.
 | `space_enabled` | `bool` | `true` | Show the Space tab. Turn it off to use only the search: the tab bar is hidden and nothing is scanned. The panel keeps its width. |
 | `space_skip_network` | `bool` | `true` | Space tab: do not scan network mounts (NFS, SMB…) and FUSE mounts (rclone, sshfs, OneDrive…). |
 | `space_skip_external` | `bool` | `true` | Space tab: do not scan external (removable) disks. |
+| `history_size` | `int` | `10` | How many recent searches the panel remembers (0–50). `0` turns the history off and deletes it. |
 | `max_results` | `int` | `50` | How many matches the panel lists at most (10–200). |
 | `glyph` (widget) | `glyph` | `search` | Icon shown on the bar. |
 
