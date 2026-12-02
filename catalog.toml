@@ -133,8 +133,8 @@ rev = "b6e1ff3dc39c38ac042fb76f94af2e29c5c457d5"
 [[plugin]]
 id = "nightwatch75/nnotes"
 name = "nnotes"
-version = "1.0.0"
-updated_at = 1795594497
+version = "1.1.0"
+updated_at = 1796207233
 added_at = 1783852430
 author = "nightwatch75"
 license = "MIT"
