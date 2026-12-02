@@ -64,6 +64,10 @@ noctalia msg settings-open-plugin nightwatch75/nnotes
   content.
 - Delete asks for a second click before it removes the file.
 - Switching note, closing the panel and `Ctrl+Enter` all save first.
+- Edits made outside the panel (sync tool, another editor) show up within a
+  second and new files appear in the list within five seconds. If you had
+  unsaved text, the disk version wins and your text is kept as
+  `<name> (conflict HHMMSS).md`.
 - The panel footer shows a live word/character count and a saved/editing
   status.
 - Panel placement (attached/floating), position and open-near-click are the

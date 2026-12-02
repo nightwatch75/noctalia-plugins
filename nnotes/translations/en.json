@@ -1,5 +1,6 @@
 {
   "cancel": "Cancel",
+  "conflict": "Changed on disk while you were editing. Your text is saved as {name}",
   "copied_path": "Notes folder path copied to clipboard",
   "counts": "{words} words · {chars} chars",
   "delete_confirm": "Delete",

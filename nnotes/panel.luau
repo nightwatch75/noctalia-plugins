@@ -13,6 +13,9 @@ local MAX_NOTES = 100
 local notes = {} -- { name, mtime, rank, pinned }, in display order
 local current = nil -- open note file name; nil = new, not yet written
 local buffer = ""
+local base = "" -- text of `current` as last read or written by the panel
+local baseMtime = 0
+local ticks = 0
 local dirty = false
 local idleTicks = 0
 local editorRev = 0 -- bump to reseed the uncontrolled inputs
@@ -140,8 +143,49 @@ local function freshName()
     return name
 end
 
+local function listSignature()
+    local parts = {}
+    for _, note in ipairs(notes) do
+        table.insert(parts, note.name .. ":" .. note.mtime)
+    end
+    return table.concat(parts, "\n")
+end
+
+-- Folds an outside edit of the open note into the editor. Unsaved local text
+-- that differs is kept as "<name> (conflict HHMMSS).md" and the disk text wins.
+-- `force` skips the mtime check (used before a write). True = state changed.
+local function syncExternal(force)
+    if current == nil then
+        return false
+    end
+    local info = noctalia.fileInfo(pathOf(current))
+    if info == nil or (not force and info.mtime == baseMtime) then
+        return false
+    end
+    baseMtime = info.mtime
+    local remote = noctalia.readFile(pathOf(current))
+    if remote == nil or remote == base then
+        return false
+    end
+    if dirty and remote ~= buffer then
+        local copy = stem(current) .. " (conflict " .. os.date("%H%M%S") .. ").md"
+        local ok, err = noctalia.writeFile(pathOf(copy), buffer)
+        if not ok then
+            noctalia.notifyError(noctalia.tr("title"), err or noctalia.tr("save_failed"))
+            return true
+        end
+        noctalia.notifyError(noctalia.tr("title"), noctalia.tr("conflict", { name = copy }))
+    end
+    buffer, base = remote, remote
+    dirty = false
+    idleTicks = 0
+    editorRev += 1
+    refreshList()
+    return true
+end
+
 local function flush()
-    if not dirty then
+    if not dirty or syncExternal(true) then
         return
     end
     if current == nil then
@@ -157,6 +201,9 @@ local function flush()
         return
     end
     dirty = false
+    base = buffer
+    local info = noctalia.fileInfo(pathOf(current))
+    baseMtime = info and info.mtime or 0
     refreshList()
 end
 
@@ -164,6 +211,9 @@ local function load(name)
     flush()
     current = name
     buffer = name and (noctalia.readFile(pathOf(name)) or "") or ""
+    base = buffer
+    local info = name and noctalia.fileInfo(pathOf(name))
+    baseMtime = info and info.mtime or 0
     dirty = false
     idleTicks = 0
     confirmDelete = false
@@ -361,16 +411,22 @@ function onClose()
 end
 
 function update()
-    if not dirty then
-        return
+    local changed = syncExternal(false)
+    ticks += 1
+    if ticks % 5 == 0 then
+        local before = listSignature()
+        refreshList()
+        changed = changed or listSignature() ~= before
     end
     local limit = tonumber(noctalia.getConfig("autosave_seconds")) or 5
-    if limit <= 0 then
-        return
+    if dirty and limit > 0 then
+        idleTicks += 1
+        if idleTicks >= limit then
+            flush()
+            changed = true
+        end
     end
-    idleTicks += 1
-    if idleTicks >= limit then
-        flush()
+    if changed then
         render()
     end
 end

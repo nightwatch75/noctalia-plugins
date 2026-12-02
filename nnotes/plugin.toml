@@ -2,7 +2,7 @@
 
 id = "nightwatch75/nnotes"
 name = "nnotes"
-version = "1.0.0"
+version = "1.1.0"
 plugin_api = 24
 author = "nightwatch75"
 license = "MIT"
