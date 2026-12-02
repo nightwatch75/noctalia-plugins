@@ -2,8 +2,8 @@
 # The bar glyph toggles a search panel: the search folder is indexed with
 # `find` (honoring the excluded directories), every keystroke is matched
 # through `fzf --filter`, and picking a result opens it with the system
-# MIME association (noctalia.openPath). Right-click a result for a context menu with
-# open, reveal in the file manager, copy path and copy name. The panel's disk
+# MIME association. Right-click a result for a context menu with
+# open, reveal in the file manager, copy file, copy path and copy name. The panel's disk
 # button widens the search to the mounted USB/removable volumes, detected
 # with `lsblk`. The globe button widens the search folder to the whole system
 # (`/`), still pruning network, FUSE and pseudo filesystems.

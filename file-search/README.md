@@ -3,8 +3,8 @@
 A [noctalia](https://github.com/noctalia-dev/noctalia) v5 bar plugin: fuzzy
 search files and folders as you type, matched with
 [fzf](https://github.com/junegunn/fzf). Click the bar glyph to open a search
-panel; picking a result opens it with the system MIME association
-(`noctalia.openPath`) — directories open in the file manager. A `/fs` launcher entry
+panel; picking a result opens it with the system MIME association —
+directories open in the file manager. A `/fs` launcher entry
 gives the same search with native keyboard navigation. The panel can widen
 the search to folders you add and to mounted USB/removable disks, and show a
 disk-usage donut for the search folder. A second panel tab, **Space**, browses disk usage with
@@ -107,15 +107,6 @@ The panel keeps a one-line reminder of them above the results.
 A lowercase query is case-insensitive; one uppercase letter anywhere makes it
 case-sensitive. There is no regex — fzf does not have one.
 
-### Search history
-
-When the query box is empty, the panel lists your recent searches, newest
-first. Click one to run it again; ✕ removes one entry and *Clear all* removes
-them all. A search is saved when it led to an action: you opened a result,
-pressed *Search* or picked it from this list. Queries are stored as typed, so
-fzf operators come back unchanged. The list lives in `history.txt` in the
-plugin data folder; `history_size = 0` turns it off and deletes the file.
-
 The ranking button switches how matches are scored:
 
 | Ranking | Effect |
@@ -125,6 +116,15 @@ The ranking button switches how matches are scored:
 
 Path-aware needs fzf 0.36 or newer; on an older build the button stays on
 generic and its tooltip says why.
+
+### Search history
+
+When the query box is empty, the panel lists your recent searches, newest
+first. Click one to run it again; ✕ removes one entry and *Clear all* removes
+them all. A search is saved when it led to an action: you opened a result,
+pressed *Search* or picked it from this list. Queries are stored as typed, so
+fzf operators come back unchanged. The list lives in `history.txt` in the
+plugin data folder; `history_size = 0` turns it off and deletes the file.
 
 ### Where to search
 
@@ -226,9 +226,11 @@ results whenever the index is out of date.
 - Configurable search folder (defaults to `~`), excluded folder names, hidden
   entries on/off, max results, and bar glyph
 - Folder results are marked with a trailing `/` and a folder glyph
-- Reveal in file manager uses `org.freedesktop.FileManager1.ShowItems`
-  (Thunar, Nautilus, Dolphin, Nemo, Caja, PCManFM-Qt); falls back to opening
-  the containing folder if no file manager implements it
+- Reveal in file manager selects the item in the file manager (Thunar,
+  Nautilus, Dolphin, Nemo, Caja, PCManFM-Qt); it opens the containing folder
+  if no file manager can select it
+- Copy file puts a result on the clipboard like a file manager's Copy
+- Recent searches, with fzf expressions, listed when the query box is empty
 - Panel placement (attached/floating), position and open-near-click are the
   standard per-panel settings noctalia exposes in *Settings → Plugins*
 
@@ -249,9 +251,9 @@ results whenever the index is out of date.
 
 ## Requirements
 
-- noctalia providing `plugin_api = 56` (`noctalia.openPath` and
-  `noctalia.revealPath`, which open a result and show it in the file manager
-  with no helper command). An older shell keeps being served the last
+- noctalia v5.6.0 or newer, providing `plugin_api = 56` (`noctalia.openPath`
+  and `noctalia.revealPath`, which open a result and show it in the file
+  manager with no helper command). An older shell keeps being served the last
   version it can load. Earlier floors still apply: `revealKey` on
   `ui.scroll` (33), the row context menu (28), relative Luau imports (22)
   and direct argv process execution for `du` (24)
@@ -297,7 +299,7 @@ folders are skipped.
 - The Space tab scans your home folder with `ncdu` on its first use; a scan
   of `/` takes about 45 s on a fast PC. `jq` can use up to about 1.5 GB RAM for a moment. Both run at low
   priority. The index is cached for one day; refresh forces a rescan.
-- The Space progress bar is an estimate from the duration of the last scan of
+- The Space progress ring is an estimate from the duration of the last scan of
   the same folder and settings. The first scan shows only the elapsed time.
 - The Space list shows how many files each folder holds (links and symlinks
   count once per name).
@@ -325,7 +327,8 @@ folders are skipped.
   `list-<tag>` is the plain list of paths, `meta-<tag>` the fingerprint
   it was built with, `count-<tag>` its entry count and build time, and
   `scope`/`whole-system`/`folders`/`ranking`/`usage-chart` the one-word header
-  choices and `extra_roots` the added folders. The disk usage
+  choices, `extra_roots` the added folders and `history.txt` the recent
+  searches. The disk usage
   measurement is cached in `usage.json`, rendered as one of two alternating
   SVG files. The Space tab keeps one index per folder and settings
   tag, `space-<root>-<tag>.json`, and its chart in `space-a.svg` / `space-b.svg`. A fingerprint mismatch (a settings change, a mode change, a
