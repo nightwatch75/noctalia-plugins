@@ -18,6 +18,7 @@ panel = {
     openContextMenu = function() end,
 }
 noctalia = {
+    json = { decode = function() return nil end, encode = function() return "{}" end },
     readFile = function() return nil end,
     writeFile = function() return true end,
     log = function() end,
@@ -71,8 +72,22 @@ local usage = {
 }
 local space = { onOpen = function() end, onClose = function() end, render = function() end,
     needsTick = function() return false end, step = function() return false end }
+local content = {
+    busy = false, opens = 0, closes = 0, disabled = 0,
+    render = function() return ui.label({ key = "content", text = "content" }) end,
+}
+function content.onOpen(redraw) content.redraw = redraw; content.opens += 1 end
+function content.onClose() content.closes += 1 end
+function content.onDisabled() content.disabled += 1 end
+function content.snapshot() return { query = "q" } end
+function content.restore(saved) content.restored = saved end
+function content.needsTick() return content.busy end
+function content.step() end
+function content.setFolder(path) content.folder = path return true end
+function content.menuAction(action, context) content.menu = { action, context } end
 require = function(path)
     if path == "./shared.luau" then return shared end
+    if path == "./content.luau" then return content end
     return path == "./space.luau" and space or usage
 end
 assert(loadstring(PANEL_SRC, "=panel.luau"))()

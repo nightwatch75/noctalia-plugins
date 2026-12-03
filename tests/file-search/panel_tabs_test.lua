@@ -19,6 +19,7 @@ panel = {
     openContextMenu = function() end,
 }
 noctalia = {
+    json = { decode = function() return nil end, encode = function() return "{}" end },
     readFile = function() return nil end,
     writeFile = function() return true end,
     log = function() end,
@@ -85,8 +86,22 @@ function space.step()
     if space.onStep then space.onStep() end
     return space.busy
 end
+local content = {
+    busy = false, opens = 0, closes = 0, disabled = 0,
+    render = function() return ui.label({ key = "content", text = "content" }) end,
+}
+function content.onOpen(redraw) content.redraw = redraw; content.opens += 1 end
+function content.onClose() content.closes += 1 end
+function content.onDisabled() content.disabled += 1 end
+function content.snapshot() return { query = "q" } end
+function content.restore(saved) content.restored = saved end
+function content.needsTick() return content.busy end
+function content.step() end
+function content.setFolder(path) content.folder = path return true end
+function content.menuAction(action, context) content.menu = { action, context } end
 require = function(path)
     if path == "./shared.luau" then return shared end
+    if path == "./content.luau" then return content end
     return path == "./space.luau" and space or usage
 end
 assert(loadstring(PANEL_SRC, "=panel.luau"))()
@@ -230,6 +245,7 @@ do
     find(rendered, "tab-space").props.onClick()
     local closes, disabled = space.closes, space.disabled or 0
     config.space_enabled = false
+    config.content_enabled = false -- both extra tabs off: no tab bar
     onConfigChanged()
     assert(space.closes == closes + 1, "space.onClose once")
     assert(space.disabled == disabled + 1, "space.onDisabled once")
@@ -264,6 +280,7 @@ do
     onOpen(nil)
     assert(find(rendered, "tab-search").props.selected == true and find(rendered, "tab-space") ~= nil)
     config.space_enabled = nil
+    config.content_enabled = nil
     noctalia.runAsync = runAsync
 end
 
@@ -297,3 +314,32 @@ do
 end
 
 print("file-search panel tab tests: ok")
+
+
+-- Content tab: third button, body swap, open/close of its side, off switch,
+-- and the Space tab's "search the contents here" hand-over.
+do
+    onOpen(nil)
+    local tabContent = find(rendered, "tab-content")
+    assert(tabContent and tabContent.props.glyph == "file-search", "content tab button")
+    tabContent.props.onClick()
+    assert(find(rendered, "tab-content").props.selected == true)
+    assert(find(rendered, "content") ~= nil and find(rendered, "tab-search").props.selected ~= true)
+    assert(content.opens == 1, "entering Content opens it")
+    find(rendered, "tab-search").props.onClick()
+    assert(content.closes >= 1 and find(rendered, "content") == nil, "leaving Content closes it")
+
+    onSearchContent("/home/x")
+    assert(content.folder == "/home/x" and find(rendered, "tab-content").props.selected == true, "hand-over")
+    onContentMenu("open", "3:/home/x/a")
+    assert(content.menu[1] == "open" and content.menu[2] == "3:/home/x/a")
+
+    -- Off: no button, and an open Content tab falls back to Search.
+    config.content_enabled = false
+    onConfigChanged()
+    assert(find(rendered, "tab-content") == nil and find(rendered, "tab-search").props.selected == true)
+    assert(content.disabled >= 1)
+    onContentMenu("open", "3:/home/x/a")
+    assert(content.menu[2] == "3:/home/x/a", "menu ignored while off")
+    config.content_enabled = nil
+end

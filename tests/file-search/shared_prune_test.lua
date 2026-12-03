@@ -56,3 +56,23 @@ eq(table.concat(shared.wholePrunePaths(), "|"),
 assert(shared.REMOTE_FS.nfs and shared.REMOTE_FS["9p"] and not shared.REMOTE_FS.fuseblk, "REMOTE_FS table")
 
 print("shared_prune_test OK")
+
+-- follow_symlinks: -L in the walk, and a new index fingerprint.
+do
+    local follow = false
+    noctalia.getConfig = function(k)
+        if k == "follow_symlinks" then return follow end
+        if k == "exclude_dirs" then return "" end
+        return nil
+    end
+    shared.scope, shared.roots, shared.whole = "folder", { "/home/u" }, false
+    local off = shared.indexKey()
+    local offCmd = shared.buildCommand("/data", off, false)
+    assert(not offCmd:find("find %-L"), "no -L by default")
+    follow = true
+    local on = shared.indexKey()
+    assert(on ~= off, "the setting changes the fingerprint")
+    assert(shared.buildCommand("/data", on, false):find("find %-L '/home/u'", 1), "-L before the roots")
+    assert(shared.indexRootsOf ~= nil)
+end
+print("shared_prune follow ok")

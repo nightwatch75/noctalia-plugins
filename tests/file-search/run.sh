@@ -50,3 +50,4 @@ for test in "$here"/*_test.lua; do
 done
 LUAU="$LUAU" sh "$here/space_jq_test.sh"
 LUAU="$LUAU" sh "$here/space_script_test.sh"
+LUAU="$LUAU" sh "$here/content_script_test.sh"
