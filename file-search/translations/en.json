@@ -131,7 +131,7 @@
       "label": "Excluded folders"
     },
     "follow_symlinks": {
-      "description": "Index and search inside folders that symlinks point to (Search and Content). Off by default: a link to a big disk makes the index slow. Re-indexes on change.",
+      "description": "Index and search inside folders that symlinks point to (Search and Content). Off by default: a link to a big folder makes the index slow; links to other filesystems are not entered. Re-indexes on change.",
       "label": "Follow symlinks"
     },
     "glyph": {

@@ -275,7 +275,7 @@ results whenever the index is out of date.
 | --- | --- | --- | --- |
 | `search_folder` | `folder` | *(empty)* | Root folder the search indexes. Empty = your home folder. |
 | `exclude_dirs` | `string` | `.git, node_modules, .cache, .venv` | Folder names skipped while indexing, separated by `,` or `;`, matched anywhere in the tree. |
-| `follow_symlinks` | `bool` | `false` | Walk links to folders in the Search index and in the Content tab, so `~/Documents -> /data/docs` is searched too. Changing it rebuilds the index. |
+| `follow_symlinks` | `bool` | `false` | Walk links to folders in the Search index and in the Content tab, so `~/Documents -> /data/docs` is searched too. The walk stays on one filesystem (`-xdev`) and skips Wine `dosdevices`. Changing it rebuilds the index. |
 | `show_hidden` | `bool` | `false` | Index files and folders whose name starts with a dot. |
 | `usage_exclude_dirs` | `string` | *(empty)* | Folders left out of the usage chart and the Space scan, separated by `,` or `;`. A name matches anywhere below the search folder. An absolute or `~` path skips that one folder, e.g. a disk under `/mnt`. |
 | `space_enabled` | `bool` | `true` | Show the Space tab. Turn it off to use only the search: the tab bar is hidden and nothing is scanned. The panel keeps its width. |

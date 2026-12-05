@@ -695,6 +695,10 @@ function shared.buildCommand(dir, key, absolute)
     for _, name in ipairs(shared.excludeNames()) do
         table.insert(names, "-name " .. shared.shellQuote(name))
     end
+    local follow = shared.followLinks()
+    if follow then
+        table.insert(names, "-name dosdevices")
+    end
     -- A whole-system walk also prunes mount points by full path (glob characters escaped).
     if shared.whole and shared.roots[1] == "/" then
         for _, path in ipairs(shared.wholePrunePaths()) do
@@ -711,7 +715,7 @@ function shared.buildCommand(dir, key, absolute)
     local printSpec = absolute
         and "-type d -printf '%p/\\n' -o -printf '%p\\n'"
         or "-type d -printf '%P/\\n' -o -printf '%P\\n'"
-    local walk = "find " .. (shared.followLinks() and "-L " or "") .. table.concat(args, " ") .. " -mindepth 1 " .. prune
+    local walk = "find " .. (follow and "-L " or "") .. table.concat(args, " ") .. (follow and " -xdev" or "") .. " -mindepth 1 " .. prune
         .. printSpec .. ' > "$TMP" 2>/dev/null'
 
     return shared.cacheSh(dir)

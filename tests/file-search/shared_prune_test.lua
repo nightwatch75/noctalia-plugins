@@ -73,6 +73,10 @@ do
     local on = shared.indexKey()
     assert(on ~= off, "the setting changes the fingerprint")
     assert(shared.buildCommand("/data", on, false):find("find %-L '/home/u'", 1), "-L before the roots")
+    local onCmd = shared.buildCommand("/data", on, false)
+    assert(onCmd:find("'/home/u' -xdev -mindepth 1", 1, true), "-xdev after the roots")
+    assert(onCmd:find("-name dosdevices", 1, true), "wine dosdevices pruned")
+    assert(not offCmd:find("-xdev", 1, true) and not offCmd:find("dosdevices", 1, true))
     assert(shared.indexRootsOf ~= nil)
 end
 print("shared_prune follow ok")
