@@ -142,6 +142,15 @@
         "classic": "Classic",
         "activity": "Activity"
       }
+    },
+    "orientation": {
+      "label": "Bar orientation",
+      "description": "Vertical stacks the widget for a left or right bar. Auto detects it; pick a value if the layout is wrong.",
+      "options": {
+        "auto": "Auto",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
+      }
     }
   },
   "settings_tooltip": "Plugin settings",
