@@ -3,8 +3,9 @@
 --
 -- Runs once regardless of how many bars show the widget. The widget and the
 -- panel are pure renderers wired through the plugin's shared state:
---   engine publishes  "topgrade_state"   = { nonce, phase, step, total, counts,
---                                            skipped, uncounted, dismissed, err,
+--   engine publishes  "topgrade_state"   = { nonce, phase, step, progress,
+--                                            total, counts, skipped, extras,
+--                                            uncounted, dismissed, err,
 --                                            checkedAt, configPath, excluded }
 --   UI entries send   "topgrade_request" = { nonce, action, key? }
 --                                            -- check|update|dismiss|toggle|
@@ -29,9 +30,9 @@
 -- While one runs, processMatches() polls for the topgrade process and re-counts
 -- as soon as it is gone, so the bar clears itself.
 --
--- Since 0.0.9 the topgrade command line is an argument vector (buildArgv,
--- plugin_api >= 24) and the dry-run check execs it directly, so no shell parses
--- the configured config path on the automated path. The two lines that still
+-- The topgrade command line is an argument vector (buildArgv, plugin_api >= 24)
+-- and the dry-run check execs it directly, so no shell parses the configured
+-- config path on the automated path. The two lines that still
 -- need a shell keep one: the upgrade, because runInTerminal takes a string, and
 -- each per-manager counter, because those are genuine pipelines.
 
@@ -65,8 +66,8 @@ local MAX_LISTED = 200
 -- Every query — and the dry run itself — is spawned with `export LC_ALL=C;` in
 -- front of it: these parsers key off English words and fixed column layouts
 -- (`^Inst `, the zypper table, the pip header), which a translated system turns
--- into gibberish. Reported upstream from a French desktop (community-plugins
--- #204). The interactive run is deliberately left in the user's own locale.
+-- into gibberish. The interactive run is deliberately left in the user's own
+-- locale.
 --
 -- The count is simply how many lines came back, so the number on the bar and the
 -- list the panel expands are the same answer to the same question, asked once:
@@ -135,8 +136,8 @@ local COUNTERS = {
         -- Two queries joined in one pass: `list` for what is installed (whose
         -- commit column is `active`, not `commit`) and `remote-ls --updates` for
         -- what is pending. Flatpak tracks commits, so an app's version string
-        -- often does not move across an update — verified: floorp goes 12.16.3 →
-        -- 12.16.3 — and an arrow between two equal versions would claim a change
+        -- often does not move across an update (floorp goes 12.16.3 → 12.16.3), and
+        -- an arrow between two equal versions would claim a change
         -- the numbers deny. So the version pair is used when it really differs
         -- and short commits stand in when it does not. The tag is a letter and a
         -- space rather than a tab: POSIX sed has no \t in a replacement.
@@ -239,9 +240,7 @@ local function cfg(key)
     return noctalia.getConfig(key)
 end
 
-local function tr(key, args)
-    return shared.tr(key, args)
-end
+local tr = noctalia.tr
 
 local function trim(value)
     return noctalia.string.trim(value or "")
@@ -599,6 +598,7 @@ local function failCheck(message)
     step = ""
     phase = "error"
     errMsg = message
+    sinceCheck = 0
     publish()
 end
 

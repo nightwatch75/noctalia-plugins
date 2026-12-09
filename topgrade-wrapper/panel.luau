@@ -58,9 +58,7 @@ local function setSpinnerTicking(on)
     end
 end
 
-local function tr(key, args)
-    return shared.tr(key, args)
-end
+local tr = noctalia.tr
 
 local function request(action, key)
     shared.request(action, key)
