@@ -61,6 +61,7 @@
   "copied_file": "File copied",
   "copied_location": "Path and line copied to clipboard",
   "copied_name": "Name copied to clipboard",
+  "copy_refused": "Not copied: the name contains control characters",
   "counts": "{shown} shown · {total} indexed",
   "counts_disks": " · {disks} external",
   "counts_stale": " · out of date",

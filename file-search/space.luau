@@ -781,6 +781,10 @@ function space.menuAction(action, path)
     if action == "copy_file" then
         shared.copyFile(path)
     elseif action == "copy_path" or action == "copy_name" then
+        if path:find("%c") ~= nil then
+            noctalia.notify(shared.tr("title"), shared.tr("copy_refused"))
+            return
+        end
         noctalia.copyToClipboard(action == "copy_path" and path or path:match("[^/]+$") or path, "text/plain")
         noctalia.notify(shared.tr("title"), shared.tr(action == "copy_path" and "copied_entry" or "copied_name"))
     elseif action == "open" or action == "reveal" then
