@@ -8,10 +8,11 @@
 local shared = {}
 
 -- engine (service.luau) publishes  STATE_KEY   = { nonce, phase, step, total,
---                                                   counts, uncounted,
+--                                                   counts, skipped, uncounted,
 --                                                   dismissed, err, checkedAt,
 --                                                   configPath, excluded }
--- UI entries send                  REQUEST_KEY = { nonce, action } -- check|update|dismiss
+-- UI entries send                  REQUEST_KEY = { nonce, action, key? }
+--                                                  -- check|update|dismiss|toggle
 shared.STATE_KEY = "topgrade_state"
 shared.REQUEST_KEY = "topgrade_request"
 
@@ -21,10 +22,10 @@ end
 
 -- The nonce is monotonic across writers (every widget instance and the
 -- panel): each seeds from the last request already in the shared state.
-function shared.request(action)
+function shared.request(action, key)
     local prev = noctalia.state.get(shared.REQUEST_KEY)
     local nonce = (type(prev) == "table" and tonumber(prev.nonce) or 0) + 1
-    noctalia.state.set(shared.REQUEST_KEY, { nonce = nonce, action = action })
+    noctalia.state.set(shared.REQUEST_KEY, { nonce = nonce, action = action, key = key })
 end
 
 return shared

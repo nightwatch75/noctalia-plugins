@@ -4,9 +4,11 @@
 -- Runs once regardless of how many bars show the widget. The widget and the
 -- panel are pure renderers wired through the plugin's shared state:
 --   engine publishes  "topgrade_state"   = { nonce, phase, step, total, counts,
---                                            uncounted, dismissed, err,
+--                                            skipped, uncounted, dismissed, err,
 --                                            checkedAt, configPath, excluded }
---   UI entries send   "topgrade_request" = { nonce, action }  -- check|update|dismiss
+--   UI entries send   "topgrade_request" = { nonce, action, key? }
+--                                            -- check|update|dismiss|toggle|
+--                                            -- only_system|include_all
 --
 -- Counting is two-staged, because topgrade has no "how many packages?" mode of
 -- its own. First `topgrade --dry-run` reports the steps it would actually run,
@@ -52,6 +54,10 @@ local MAX_LISTED = 200
 --   signals  — Lua patterns matched against the "Dry running:" commands of a
 --              step; any match means this manager is part of the run.
 --   requires — binary that must exist for the query to work.
+--   steps    — topgrade step ids that run this manager. The first one names the
+--              group the panel's include flag acts on: managers sharing a step
+--              (pacman and the AUR helpers all live in `system`) are flagged
+--              together, because topgrade cannot skip one without the other.
 --   cmd      — read-only query printing ONE PACKAGE PER LINE as
 --              `name<TAB>installed<TAB>available`. Either version may be empty
 --              when the tool does not report it.
@@ -75,6 +81,7 @@ local MAX_LISTED = 200
 local COUNTERS = {
     {
         key = "pacman",
+        steps = { "system" },
         requires = "checkupdates",
         -- An AUR helper counts too: it upgrades the repositories as well as the
         -- AUR, and it does not always name pacman on its command line (yay is
@@ -87,36 +94,42 @@ local COUNTERS = {
     },
     {
         key = "aur_yay",
+        steps = { "system" },
         requires = "yay",
         signals = { "yay[^\n]*%-Sy+u" },
         cmd = [[yay -Qua 2>/dev/null | awk '{print $1"\t"$2"\t"$4}']],
     },
     {
         key = "aur_paru",
+        steps = { "system" },
         requires = "paru",
         signals = { "paru[^\n]*%-Sy+u" },
         cmd = [[paru -Qua 2>/dev/null | awk '{print $1"\t"$2"\t"$4}']],
     },
     {
         key = "apt",
+        steps = { "system" },
         requires = "apt-get",
         signals = { "apt%-get[^\n]*upgrade", "apt[^\n]*full%-upgrade", "apt[^\n]*dist%-upgrade", "nala[^\n]*upgrade" },
         cmd = [[apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | awk '/^Inst /{gsub(/[][]/,"",$3); gsub(/[()]/,"",$4); print $2"\t"$3"\t"$4}']],
     },
     {
         key = "dnf",
+        steps = { "system" },
         requires = "dnf",
         signals = { "dnf[^\n]*upgrade" },
         cmd = [[dnf -q check-update 2>/dev/null | awk 'NF==3{print $1"\t\t"$2}']],
     },
     {
         key = "zypper",
+        steps = { "system" },
         requires = "zypper",
         signals = { "zypper" },
         cmd = [[zypper --quiet --non-interactive list-updates 2>/dev/null | awk -F'|' '/^v/{gsub(/^ +| +$/,"",$3); gsub(/^ +| +$/,"",$4); gsub(/^ +| +$/,"",$5); print $3"\t"$4"\t"$5}']],
     },
     {
         key = "flatpak",
+        steps = { "flatpak" },
         requires = "flatpak",
         signals = { "flatpak[^\n]*update" },
         -- Two queries joined in one pass: `list` for what is installed (whose
@@ -140,18 +153,21 @@ tag=="R" { from=v[app]; to=$2
     },
     {
         key = "snap",
+        steps = { "snap" },
         requires = "snap",
         signals = { "snap[^\n]*refresh" },
         cmd = [[snap refresh --list 2>/dev/null | tail -n +2 | awk '{print $1"\t\t"$2}']],
     },
     {
         key = "brew",
+        steps = { "brew_formula", "brew_cask" },
         requires = "brew",
         signals = { "brew[^\n]*upgrade" },
         cmd = "brew outdated --quiet 2>/dev/null",
     },
     {
         key = "cargo",
+        steps = { "cargo" },
         -- The cargo-update subcommand, not cargo itself: without it the query
         -- would answer 0 and read as "up to date".
         requires = "cargo-install-update",
@@ -160,18 +176,21 @@ tag=="R" { from=v[app]; to=$2
     },
     {
         key = "npm",
+        steps = { "node" },
         requires = "npm",
         signals = { "npm[^\n]*update", "npm[^\n]*upgrade" },
         cmd = "npm -g outdated --parseable 2>/dev/null | awk -F: '{print $2}'",
     },
     {
         key = "gem",
+        steps = { "gem" },
         requires = "gem",
         signals = { "gem[^\n]*update" },
         cmd = [[gem outdated 2>/dev/null | awk '{gsub(/[()]/,"",$2); gsub(/[()]/,"",$4); print $1"\t"$2"\t"$4}']],
     },
     {
         key = "pip",
+        steps = { "pip_review", "pipupgrade" },
         requires = "pip",
         signals = { "pip%-review", "pipupgrade" },
         -- --format=freeze is rejected outright with --outdated; the default
@@ -202,6 +221,9 @@ local checkedAt = ""
 local stateNonce = 0
 local lastRequestNonce = 0
 
+local extras = {} -- { id, name }: uncounted steps that can still be left out
+local stepIds = nil -- set of topgrade's step ids, read once from `topgrade --help`
+local leftOut = {} -- step group -> true: managers the user left out of this round
 local queue = {} -- counters still to run this check
 local planTotal = 0 -- counters this check started with, for the progress bar
 local runTicks = 0 -- seconds since the terminal was launched
@@ -254,6 +276,48 @@ local function excludedSteps()
         end
     end
     return steps
+end
+
+-- Managers flagged off in the panel for this round. Their steps join the
+-- settings-based exclusions on the upgrade command only: the check itself must
+-- keep listing them so the flag can be turned back on.
+local function groupOf(counter)
+    return counter.steps[1]
+end
+
+local function skippedSteps()
+    local ids = {}
+    for _, counter in ipairs(COUNTERS) do
+        if leftOut[groupOf(counter)] then
+            for _, id in ipairs(counter.steps) do
+                table.insert(ids, id)
+            end
+        end
+    end
+    for _, extra in ipairs(extras) do
+        if leftOut[extra.id] then
+            table.insert(ids, extra.id)
+        end
+    end
+    return ids
+end
+
+local function skippedGroups()
+    local groups = {}
+    for group in pairs(leftOut) do
+        table.insert(groups, group)
+    end
+    table.sort(groups)
+    return groups
+end
+
+local function counterByKey(key)
+    for _, counter in ipairs(COUNTERS) do
+        if counter.key == key then
+            return counter
+        end
+    end
+    return nil
 end
 
 local function configOverride()
@@ -314,11 +378,16 @@ local function buildArgv(dry)
         table.insert(argv, id)
     end
     if dry then
-        -- --no-self-update keeps the count from doing a release check it would
+        -- --disable self_update keeps the count from doing a release check it would
         -- never act on in dry mode.
         table.insert(argv, "--dry-run")
-        table.insert(argv, "--no-self-update")
+        table.insert(argv, "--disable")
+        table.insert(argv, "self_update")
     else
+        for _, id in ipairs(skippedSteps()) do
+            table.insert(argv, "--disable")
+            table.insert(argv, id)
+        end
         if cfg("assume_yes") == true then
             table.insert(argv, "--yes")
         end
@@ -353,6 +422,8 @@ local function publish()
         progress = planTotal > 0 and (planTotal - #queue) / planTotal or 0,
         total = total,
         counts = counts,
+        skipped = skippedGroups(),
+        extras = extras,
         uncounted = uncounted,
         dismissed = dismissed,
         err = errMsg,
@@ -404,6 +475,42 @@ local function signalsMatch(counter, blob)
     return false
 end
 
+-- topgrade names a step by a heading ("Claude Code") and disables it by an id
+-- (`claude_code`). The id is the heading in snake case; it is only trusted when
+-- it is in the list topgrade itself prints, so a heading that does not map
+-- cleanly stays a plain name instead of producing a --disable that fails.
+local function stepIdFor(name)
+    if stepIds == nil then
+        return nil
+    end
+    local id = name:lower():gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
+    if stepIds[id] then
+        return id
+    end
+    return nil
+end
+
+local function loadStepIds(done)
+    if stepIds ~= nil then
+        done()
+        return
+    end
+    local started = noctalia.runAsync({ "env", "LC_ALL=C", "topgrade", "--help" }, function(result)
+        local list = (result.stdout or ""):match("%-%-disable <STEP>%.%.%.[^%[]*%[possible values: ([^%]]+)%]")
+        if not result.timedOut and result.exitCode == 0 and list ~= nil then
+            local ids = {}
+            for id in list:gmatch("[a-z0-9_]+") do
+                ids[id] = true
+            end
+            stepIds = ids
+        end
+        done()
+    end, 15000)
+    if not started then
+        done()
+    end
+end
+
 -- Turns parsed steps into the ordered list of counters to run, plus everything
 -- that will be missing from the total. A manager shared by several steps —
 -- Flatpak's user and system steps, say — is queried once.
@@ -420,6 +527,7 @@ local function planCounters(steps)
     local seen = {} -- counter keys already queued
     local absent = {} -- counter keys already reported as unavailable
     local skipped = {}
+    local extra = {}
     for _, entry in ipairs(steps) do
         local blob = table.concat(entry.cmds, "\n")
         local matched = false
@@ -438,7 +546,14 @@ local function planCounters(steps)
             end
         end
         if not matched then
-            table.insert(skipped, entry.name)
+            -- No counter, but a step topgrade knows by id can still be flagged
+            -- off, so it is offered as a row instead of just being named.
+            local id = stepIdFor(entry.name)
+            if id ~= nil then
+                table.insert(extra, { id = id, name = entry.name })
+            else
+                table.insert(skipped, entry.name)
+            end
         else
             for _, counter in ipairs(unavailable) do
                 if not absent[counter.key] then
@@ -448,14 +563,23 @@ local function planCounters(steps)
             end
         end
     end
-    return plan, skipped
+    return plan, skipped, extra
+end
+
+-- What the upgrade will actually touch: every counted manager except the ones
+-- flagged off. The bar and the Update button follow this number.
+local function recount()
+    total = 0
+    for _, entry in ipairs(counts) do
+        local counter = counterByKey(entry.key)
+        if counter == nil or not leftOut[groupOf(counter)] then
+            total += entry.n
+        end
+    end
 end
 
 local function finishCheck()
-    total = 0
-    for _, entry in ipairs(counts) do
-        total += entry.n
-    end
+    recount()
     step = ""
     phase = total > 0 and "ready" or "clean"
     dismissed = false
@@ -518,7 +642,7 @@ pumpQueue = function()
                 end
             end
         end
-        table.insert(counts, { key = counter.key, n = n, items = items })
+        table.insert(counts, { key = counter.key, group = groupOf(counter), n = n, items = items })
         pumpQueue()
     end, COUNT_TIMEOUT_MS)
     if not started then
@@ -540,6 +664,8 @@ startCheck = function()
 
     phase = "checking"
     errMsg = nil
+    leftOut = {}
+    extras = {}
     counts = {}
     uncounted = {}
     queue = {}
@@ -556,32 +682,35 @@ startCheck = function()
         table.insert(dryArgv, value)
     end
 
-    local started = noctalia.runAsync(dryArgv, function(result)
-        if result.timedOut then
-            failCheck(tr("err_dry_timeout"))
-            return
-        end
-        -- A bad --disable id is the likely cause here, and topgrade names it on
-        -- stderr; surfacing its first line beats a generic failure.
-        if result.exitCode ~= 0 then
-            local detail = trim((result.stderr or ""):match("[^\n]+") or "")
-            failCheck(detail ~= "" and detail or tr("err_dry_failed"))
-            return
-        end
-        local plan, skipped = planCounters(parseDryRun(result.stdout or ""))
-        uncounted = skipped
-        queue = plan
-        planTotal = #plan
-        if #queue == 0 then
-            finishCheck()
-            return
-        end
-        pumpQueue()
-    end, DRY_TIMEOUT_MS)
+    loadStepIds(function()
+        local started = noctalia.runAsync(dryArgv, function(result)
+            if result.timedOut then
+                failCheck(tr("err_dry_timeout"))
+                return
+            end
+            -- A bad --disable id is the likely cause here, and topgrade names it on
+            -- stderr; surfacing its first line beats a generic failure.
+            if result.exitCode ~= 0 then
+                local detail = trim((result.stderr or ""):match("[^\n]+") or "")
+                failCheck(detail ~= "" and detail or tr("err_dry_failed"))
+                return
+            end
+            local plan, skipped, extra = planCounters(parseDryRun(result.stdout or ""))
+            uncounted = skipped
+            extras = extra
+            queue = plan
+            planTotal = #plan
+            if #queue == 0 then
+                finishCheck()
+                return
+            end
+            pumpQueue()
+        end, DRY_TIMEOUT_MS)
 
-    if not started then
-        failCheck(tr("err_spawn"))
-    end
+        if not started then
+            failCheck(tr("err_spawn"))
+        end
+    end)
 end
 
 -- ── Running ─────────────────────────────────────────────────────────────────
@@ -653,8 +782,44 @@ end
 
 -- ── Requests, lifecycle ─────────────────────────────────────────────────────
 
-local function handle(action)
-    if action == "check" then
+local function handle(action, key)
+    if (action == "only_system" or action == "include_all") and (phase == "ready" or phase == "clean") then
+        -- One press instead of one flag per manager. "System" is the step that
+        -- holds the distribution's own package manager (pacman, apt, dnf...),
+        -- whatever the distribution; everything else is left out.
+        leftOut = {}
+        if action == "only_system" then
+            for _, entry in ipairs(counts) do
+                if entry.group ~= "system" then
+                    leftOut[entry.group] = true
+                end
+            end
+            for _, extra in ipairs(extras) do
+                leftOut[extra.id] = true
+            end
+        end
+        recount()
+        publish()
+    elseif action == "toggle" then
+        -- Only a finished check has rows to flag, and a run in flight has
+        -- already fixed its command line.
+        local group = nil
+        local counter = counterByKey(tostring(key))
+        if counter ~= nil then
+            group = groupOf(counter)
+        else
+            for _, extra in ipairs(extras) do
+                if "step:" .. extra.id == tostring(key) then
+                    group = extra.id
+                end
+            end
+        end
+        if group ~= nil and (phase == "ready" or phase == "clean") then
+            leftOut[group] = not leftOut[group] or nil
+            recount()
+            publish()
+        end
+    elseif action == "check" then
         -- Counting halfway through an upgrade would publish a number that is
         -- already wrong; the run's own completion poll re-checks anyway.
         if phase ~= "running" then
@@ -679,7 +844,7 @@ noctalia.state.watch(shared.REQUEST_KEY, function(value)
         return
     end
     lastRequestNonce = nonce
-    handle(value.action)
+    handle(value.action, value.key)
 end)
 
 -- Scriptable control:
@@ -697,6 +862,8 @@ function onConfigChanged()
         -- of showing a number the new settings would not produce.
         if phase == "ready" or phase == "clean" or phase == "error" then
             phase = "idle"
+            leftOut = {}
+            extras = {}
             counts = {}
             uncounted = {}
             total = 0
