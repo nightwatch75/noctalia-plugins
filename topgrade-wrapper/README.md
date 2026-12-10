@@ -75,6 +75,7 @@ noctalia msg panel-toggle nightwatch75/topgrade-wrapper:panel
 | **Dismiss** (panel) | Keep the numbers, return the glyph to its resting colour |
 | ↻ refresh (panel header) | Same as **Check Updates** |
 | ▶ run now (panel header) | Same as **Update** — run topgrade straight away, skipping the check |
+| ⧉ copy (panel header) | Copy the exact topgrade command **Update** would run, with the current toggles and settings, to paste in a terminal |
 | ⚙ settings (panel header) | Open this plugin's page in *Settings → Plugins* |
 
 Left and right click are declared as separate, remappable actions, so you can
@@ -163,7 +164,7 @@ others stay named under *Not counted* and always run.
 - **Managers that share a step switch together.** pacman, the AUR helpers,
   APT, DNF and Zypper all live in topgrade's `system` step, which topgrade
   cannot split.
-- **Only system** leaves out everything except `system` in one click, on any
+- **Only system** runs `topgrade --only system` in one click, on any
   distribution; the button then becomes **Include all**.
 - The switches add to the settings below, they never replace them.
 

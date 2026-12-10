@@ -100,6 +100,11 @@ local function totalOf()
     return snapshot ~= nil and tonumber(snapshot.total) or 0
 end
 
+-- The command line the engine would launch right now, nil before it publishes.
+local function currentCommand()
+    return snapshot ~= nil and snapshot.command or nil
+end
+
 local function busy()
     local phase = phaseOf()
     return phase == "checking" or phase == "running"
@@ -513,6 +518,23 @@ render = function()
                 tooltip = tr("tip_run_now"),
                 onClick = function()
                     request("update")
+                end,
+            }),
+            -- Copies the command the Update button would launch with the
+            -- toggles as they are now, ready to paste into a terminal. The
+            -- engine republishes it on every toggle and setting change.
+            ui.button({
+                key = "header-copy" .. (currentCommand() ~= nil and "" or "-off"),
+                glyph = "copy",
+                variant = "ghost",
+                enabled = currentCommand() ~= nil and phase ~= "missing",
+                tooltip = tr("tip_copy_command"),
+                onClick = function()
+                    local command = currentCommand()
+                    if command ~= nil then
+                        noctalia.copyToClipboard(command, "text/plain")
+                        noctalia.notify(tr("title"), tr("copied_command"))
+                    end
                 end,
             }),
             -- Opens the settings window on this plugin's own page (the host

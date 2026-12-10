@@ -11,7 +11,8 @@ local shared = {}
 --                                                   total, counts, skipped,
 --                                                   extras, uncounted,
 --                                                   dismissed, err, checkedAt,
---                                                   configPath, excluded }
+--                                                   configPath, excluded,
+--                                                   command }
 -- UI entries send                  REQUEST_KEY = { nonce, action, key? }
 --                                                  -- check|update|dismiss|toggle|
 --                                                  -- only_system|include_all

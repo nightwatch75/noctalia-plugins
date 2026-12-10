@@ -225,6 +225,7 @@ local lastRequestNonce = 0
 local extras = {} -- { id, name }: uncounted steps that can still be left out
 local stepIds = nil -- set of topgrade's step ids, read once from `topgrade --help`
 local leftOut = {} -- step group -> true: managers the user left out of this round
+local onlySystem = false -- "Only system" pressed: the upgrade runs `--only system`
 local queue = {} -- counters still to run this check
 local planTotal = 0 -- counters this check started with, for the progress bar
 local runTicks = 0 -- seconds since the terminal was launched
@@ -383,9 +384,16 @@ local function buildArgv(dry)
         table.insert(argv, "--disable")
         table.insert(argv, "self_update")
     else
-        for _, id in ipairs(skippedSteps()) do
-            table.insert(argv, "--disable")
-            table.insert(argv, id)
+        if onlySystem then
+            -- One flag instead of a --disable per step: a step whose heading
+            -- has no known id could not be disabled, and would still run.
+            table.insert(argv, "--only")
+            table.insert(argv, "system")
+        else
+            for _, id in ipairs(skippedSteps()) do
+                table.insert(argv, "--disable")
+                table.insert(argv, id)
+            end
         end
         if cfg("assume_yes") == true then
             table.insert(argv, "--yes")
@@ -429,6 +437,7 @@ local function publish()
         checkedAt = checkedAt,
         configPath = config,
         excluded = #excludedSteps(),
+        command = buildCommand(false),
     })
 end
 
@@ -474,6 +483,13 @@ local function signalsMatch(counter, blob)
     return false
 end
 
+-- Headings that are not their id in snake case.
+local STEP_ALIASES = {
+    ["Visual Studio Code extensions"] = "vscode",
+    ["Node Package Manager"] = "node",
+    ["Configuration update"] = "config_update",
+}
+
 -- topgrade names a step by a heading ("Claude Code") and disables it by an id
 -- (`claude_code`). The id is the heading in snake case; it is only trusted when
 -- it is in the list topgrade itself prints, so a heading that does not map
@@ -482,7 +498,7 @@ local function stepIdFor(name)
     if stepIds == nil then
         return nil
     end
-    local id = name:lower():gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
+    local id = STEP_ALIASES[name] or name:lower():gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
     if stepIds[id] then
         return id
     end
@@ -665,6 +681,7 @@ startCheck = function()
     phase = "checking"
     errMsg = nil
     leftOut = {}
+    onlySystem = false
     extras = {}
     counts = {}
     uncounted = {}
@@ -788,6 +805,7 @@ local function handle(action, key)
         -- holds the distribution's own package manager (pacman, apt, dnf...),
         -- whatever the distribution; everything else is left out.
         leftOut = {}
+        onlySystem = action == "only_system"
         if action == "only_system" then
             for _, entry in ipairs(counts) do
                 if entry.group ~= "system" then
@@ -816,6 +834,7 @@ local function handle(action, key)
         end
         if group ~= nil and (phase == "ready" or phase == "clean") then
             leftOut[group] = not leftOut[group] or nil
+            onlySystem = false
             recount()
             publish()
         end
@@ -863,6 +882,7 @@ function onConfigChanged()
         if phase == "ready" or phase == "clean" or phase == "error" then
             phase = "idle"
             leftOut = {}
+            onlySystem = false
             extras = {}
             counts = {}
             uncounted = {}

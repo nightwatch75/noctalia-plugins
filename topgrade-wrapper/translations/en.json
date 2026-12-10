@@ -11,6 +11,7 @@
     "one": "1 step excluded",
     "other": "{count} steps excluded"
   },
+  "copied_command": "Command copied",
   "count": {
     "apt": "APT",
     "aur_paru": "AUR (paru)",
@@ -113,6 +114,7 @@
   "step_unnamed": "topgrade",
   "tip_check": "Check for updates now",
   "tip_close": "Close",
+  "tip_copy_command": "Copy the update command with the current options",
   "tip_only_system": "Leave out everything except the system step (pacman, apt, dnf...)",
   "tip_run_now": "Run topgrade now, skipping the check",
   "tip_settings": "Plugin settings",
