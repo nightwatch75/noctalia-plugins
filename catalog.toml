@@ -139,15 +139,21 @@ rev = "b6e1ff3dc39c38ac042fb76f94af2e29c5c457d5"
 [[plugin]]
 id = "nightwatch75/nnotes"
 name = "nnotes"
-version = "1.1.0"
-updated_at = 1796207233
+version = "1.2.0"
+updated_at = 1797436509
 added_at = 1783852430
 author = "nightwatch75"
 license = "MIT"
 icon = "notes"
 description = "Quick notes on the bar: pin, sort, search and autosave a folder of notes."
-plugin_api = 24
+plugin_api = 28
 tags = ["bar", "panel", "productivity"]
+
+[[plugin.release]]
+plugin_api = 24
+version = "1.1.0"
+updated_at = 1796207233
+rev = "234aa5a3d9482914e888f98aad5988ee5e427f95"
 
 [[plugin.release]]
 plugin_api = 15
@@ -164,8 +170,8 @@ rev = "34b05dfa074239f4a410de8303be81995bca0b78"
 [[plugin]]
 id = "nightwatch75/todo"
 name = "To Do"
-version = "1.3.0"
-updated_at = 1794936416
+version = "1.4.0"
+updated_at = 1797436509
 added_at = 1783932697
 author = "nightwatch75"
 license = "MIT"
@@ -219,15 +225,21 @@ rev = "34b05dfa074239f4a410de8303be81995bca0b78"
 [[plugin]]
 id = "nightwatch75/topgrade-wrapper"
 name = "Topgrade Wrapper"
-version = "0.3.0"
-updated_at = 1796890711
+version = "0.4.0"
+updated_at = 1797436509
 added_at = 1785076212
 author = "nightwatch75"
 license = "MIT"
 icon = "package"
 description = "Check how many packages topgrade would upgrade, then run the upgrade in a terminal window."
-plugin_api = 24
+plugin_api = 63
 tags = ["bar", "panel", "service", "system", "utility"]
+
+[[plugin.release]]
+plugin_api = 24
+version = "0.3.0"
+updated_at = 1796890711
+rev = "bf4cda58a516956bf9d8721ef947c056a8f4fa68"
 
 [[plugin.release]]
 plugin_api = 22
@@ -306,15 +318,21 @@ rev = "37a6248686d5cfbc4aad0e680ff2a9ca6f4ffeb2"
 [[plugin]]
 id = "nightwatch75/kuma-status"
 name = "Kuma Status"
-version = "0.18.2"
-updated_at = 1794477537
+version = "0.19.0"
+updated_at = 1797436509
 added_at = 1794330197
 author = "nightwatch75"
 license = "MIT"
 icon = "heartbeat"
 description = "Uptime Kuma monitors on the bar: a glyph shows the overall state, a panel lists monitors and status pages."
-plugin_api = 43
+plugin_api = 56
 tags = ["bar", "panel", "network"]
+
+[[plugin.release]]
+plugin_api = 43
+version = "0.18.2"
+updated_at = 1794477537
+rev = "1fdfca79e6ac806a76e51992fbd20a86af5caf35"
 
 [[plugin.release]]
 plugin_api = 32
