@@ -177,7 +177,9 @@
     "down": "{count} monitor(s) down",
     "restored": "{count} monitor(s) back up",
     "certs": "{count} certificate(s) expiring",
-    "pruned": "{count} muted entr(ies) removed"
+    "pruned": "{count} muted entr(ies) removed",
+    "action_open": "Open Kuma",
+    "action_stop_blink": "Stop blinking"
   },
   "tooltip_more": "+{count} more",
   "tooltip_warn_http": "Plain http: credentials in clear text",
