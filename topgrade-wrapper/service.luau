@@ -383,6 +383,9 @@ local function buildArgv(dry)
         table.insert(argv, "--dry-run")
         table.insert(argv, "--disable")
         table.insert(argv, "self_update")
+        -- A dry run is not an update: no topgrade end-of-run toast.
+        table.insert(argv, "--notify-end")
+        table.insert(argv, "never")
     else
         if onlySystem then
             -- One flag instead of a --disable per step: a step whose heading
@@ -602,7 +605,10 @@ local function finishCheck()
     sinceCheck = 0
     publish()
     if total > 0 and cfg("notify_on_updates") == true then
-        noctalia.notify(tr("title"), noctalia.trp("notify_updates", total, { count = total }))
+        noctalia.notify(tr("title"), noctalia.trp("notify_updates", total, { count = total }), {
+            actions = { { id = "update", label = tr("notify_action_update") } },
+            onAction = "onNotifyAction",
+        })
     end
     if total > 0 and soundReady and cfg("sound_on_updates") == true then
         noctalia.sound.play(UPDATES_SOUND)
@@ -871,6 +877,13 @@ end)
 --   noctalia msg plugin nightwatch75/topgrade-wrapper:service all update
 function onIpc(event, _payload)
     handle(event)
+end
+
+-- Toast button; "default" (a click on the toast body) is ignored.
+function onNotifyAction(id, _context)
+    if id == "update" and phase == "ready" then
+        handle("update")
+    end
 end
 
 function onConfigChanged()
