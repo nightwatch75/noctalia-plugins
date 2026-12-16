@@ -58,6 +58,8 @@ noctalia msg settings-open-plugin nightwatch75/nnotes
   folder. Pinned notes always stay on top.
 - The pin button keeps a note at the top and disables its delete button until
   you unpin it.
+- Right-click a note in the list for a menu: pin or unpin, delete (asks to
+  confirm first), open the notes folder.
 - The save button writes the text now and applies a name you typed in the
   title field (Enter does the same for the name).
 - The search box filters by file name and, when `grep` is installed, by file
@@ -83,7 +85,7 @@ noctalia msg settings-open-plugin nightwatch75/nnotes
 
 ## Requirements
 
-- noctalia with plugin API 24 or newer (noctalia v5.0.0-beta.9 or newer)
+- noctalia with plugin API 28 or newer (panel context menus)
 - `xdg-open` (`xdg-utils`) — opens the notes folder (right-click on the bar
   widget, folder button in the panel)
 - `grep` — content search in the panel (optional; without it search matches

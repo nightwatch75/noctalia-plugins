@@ -292,6 +292,19 @@ local function listColumn()
                 load(name)
                 render()
             end,
+            onRightClick = function()
+                panel.openContextMenu({
+                    items = {
+                        { kind = "header", label = stem(name) },
+                        { id = "pin", label = noctalia.tr(note.pinned and "tip_unpin" or "tip_pin") },
+                        { kind = "separator" },
+                        { id = "delete", label = noctalia.tr("menu_delete"), enabled = not note.pinned },
+                        { id = "folder", label = noctalia.tr("tip_folder") },
+                    },
+                    onActivate = "onNoteMenu",
+                    context = name,
+                })
+            end,
         }))
         table.insert(cells, ui.button({
             key = "pin-" .. name,
@@ -569,6 +582,22 @@ function onNoteDrop(payload, value)
     saveMeta()
     refreshList()
     render()
+end
+
+function onNoteMenu(id, name)
+    if type(name) ~= "string" then
+        return
+    end
+    if id == "pin" then
+        onTogglePin(name)
+    elseif id == "delete" and not meta.pinned[name] then
+        -- Select it, then reuse the header confirm strip.
+        load(name)
+        confirmDelete = true
+        render()
+    elseif id == "folder" then
+        onOpenFolder()
+    end
 end
 
 function onDeleteAsk()
