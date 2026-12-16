@@ -140,6 +140,7 @@ automatically.
 | To Do folder        | Where `todo.json` is stored (default `~/Documents/Todo`).   |
 | Sound on complete    | Play a short sound when a task is marked done (on by default). |
 | Sound on overdue     | Play a short sound when a task becomes overdue (on by default; with several bars only one chimes). |
+| Show upcoming events | List the next three calendar events (next 24 hours, from the shell's Calendar settings) above the tasks, with a button to open a meeting link (off by default). |
 | Bar glyph           | The glyph shown for the widget on the bar.                   |
 | Show label          | Show or hide all bar text beside the glyph (on by default). |
 | Label               | Text shown beside the glyph when Show label is on (`To Do` by default). |
