@@ -35,7 +35,8 @@
   "left_out": "Left out of this update: {steps}",
   "more_packages": "+{count} more",
   "not_counted": "not counted",
-  "notify_action_update": "Update now",
+  "notify_action_update": "Update all",
+  "notify_action_update_system": "System only",
   "notify_updates": {
     "one": "1 package to upgrade",
     "other": "{count} packages to upgrade"

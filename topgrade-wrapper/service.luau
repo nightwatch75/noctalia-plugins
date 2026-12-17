@@ -605,8 +605,16 @@ local function finishCheck()
     sinceCheck = 0
     publish()
     if total > 0 and cfg("notify_on_updates") == true then
+        local actions = { { id = "update", label = tr("notify_action_update") } }
+        -- "System only" only makes sense when something besides the system step is waiting.
+        for _, entry in ipairs(counts) do
+            if entry.group ~= "system" and entry.n > 0 then
+                table.insert(actions, { id = "update_system", label = tr("notify_action_update_system") })
+                break
+            end
+        end
         noctalia.notify(tr("title"), noctalia.trp("notify_updates", total, { count = total }), {
-            actions = { { id = "update", label = tr("notify_action_update") } },
+            actions = actions,
             onAction = "onNotifyAction",
         })
     end
@@ -881,7 +889,13 @@ end
 
 -- Toast button; "default" (a click on the toast body) is ignored.
 function onNotifyAction(id, _context)
-    if id == "update" and phase == "ready" then
+    if phase ~= "ready" then
+        return
+    end
+    if id == "update" then
+        handle("update")
+    elseif id == "update_system" then
+        handle("only_system")
         handle("update")
     end
 end
