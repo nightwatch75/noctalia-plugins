@@ -21,7 +21,7 @@ local MOUNTS = table.concat({
     "/dev/sdc2 /mnt/bad\\012name nfs rw 0 0",
 }, "\n")
 
-noctalia = { readFile = function(p) return p == "/proc/mounts" and MOUNTS or nil end }
+noctalia = { commandExists = function() return false end, readFile = function(p) return p == "/proc/mounts" and MOUNTS or nil end }
 local shared = loadstring(MODULE_SRC)()
 shared.mounts = { "/run/media/u/USB/", "/mnt/usb" }
 
