@@ -330,8 +330,8 @@ rev = "37a6248686d5cfbc4aad0e680ff2a9ca6f4ffeb2"
 [[plugin]]
 id = "nightwatch75/kuma-status"
 name = "Kuma Status"
-version = "0.19.0"
-updated_at = 1797436509
+version = "0.20.0"
+updated_at = 1798620884
 added_at = 1794330197
 author = "nightwatch75"
 license = "MIT"
