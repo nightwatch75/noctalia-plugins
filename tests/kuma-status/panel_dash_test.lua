@@ -19,7 +19,7 @@ local GREEN, RED, YELLOW, BLUE = "#98c379", "#e06c75", "#e5c07b", "#61afef"
 
 local function boot(cfg, files)
     local P = { state = {}, watchers = {}, runs = {}, tree = nil, cfg = cfg or {} }
-    ui = { column = node("column"), row = node("row"), scroll = node("scroll"), label = node("label"), button = node("button"), box = node("box"), input = node("input"), glyph = node("glyph"), separator = node("separator") }
+    ui = { column = node("column"), row = node("row"), scroll = node("scroll"), label = node("label"), button = node("button"), box = node("box"), input = node("input"), glyph = node("glyph"), ring = node("ring"), separator = node("separator") }
     panel = { render = function(t) P.tree = t end, setWantsSecondTicks = function() end }
     noctalia = {
         tr = function(k) return k end, getConfig = function(k) return P.cfg[k] end,
@@ -381,5 +381,24 @@ P.publish({ baseUrl = "https://k.example.test", credWarn = true })
 eq(find(P.tree, "warn-cred") ~= nil, true, "warning when a credentials file is readable by others")
 P.publish({ baseUrl = "https://k.example.test", credWarn = false })
 eq(find(P.tree, "warn-cred"), nil, "no warning otherwise")
+
+-- test: header_ring_shows_the_share_of_checks_up
+do
+    local function sum(up, down, pending, color) return { up = up, down = down, pending = pending, color = color, downNames = {} } end
+    P.publish({ summary = sum(3, 0, 0, "up") })
+    eq(find(P.tree, "ring").props.progress, 1, "all up")
+    eq(find(P.tree, "ring").props.fill, "primary", "up color")
+    eq(find(P.tree, "ring-pct").props.text, "100%", "all up text")
+    P.publish({ summary = sum(199, 1, 0, "down") })
+    eq(find(P.tree, "ring-pct").props.text, "99%", "never 100% with a monitor down")
+    eq(find(P.tree, "ring").props.fill, "error", "down color")
+    P.publish({ summary = sum(1, 0, 1, "pending") })
+    eq(find(P.tree, "ring-pct").props.text, "50%", "pending is not up")
+    eq(find(P.tree, "ring").props.fill, "tertiary", "pending color")
+    P.publish({ summary = sum(0, 0, 0, "idle") })
+    eq(find(P.tree, "up-ring"), nil, "nothing to count")
+    P.publish({ summary = sum(3, 0, 0, "offline") })
+    eq(find(P.tree, "up-ring"), nil, "offline")
+end
 
 print("panel_dash_test OK")
