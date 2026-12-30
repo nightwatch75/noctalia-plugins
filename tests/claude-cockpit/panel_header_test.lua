@@ -17,6 +17,7 @@ panel = {
 }
 noctalia = {
     readFile = function() return 'version = "9.9.9"' end,
+    pluginDataDir = function() return nil end,
     tr = function(key) return key end,
     openSettings = function() end,
     notify = function() end,

@@ -22,6 +22,7 @@ panel = {
 local notes, errors, clips, launched, watchers = {}, {}, {}, {}, {}
 noctalia = {
     readFile = function() return 'version = "9.9.9"' end,
+    pluginDataDir = function() return nil end,
     tr = function(key, args)
         if args == nil then return key end
         local parts = {}
@@ -77,6 +78,8 @@ local sessionsStub = {
 }
 local edited = {}
 local shared = {
+    CLAUDE = "claude",
+    claudeAvailable = function() return true end,
     trim = function(v) return v:match("^%s*(.-)%s*$") end,
     shellQuote = function(v) return "'" .. v:gsub("'", "'\\''") .. "'" end,
     launchTerminal = function(cmd) table.insert(launched, cmd); return true end,
@@ -147,10 +150,10 @@ eq(#launched, 0, "unknown resume launches nothing")
 eq(errors[3], "err_resume_refused(reason=resume_reason_unknown)", "unknown resume error")
 click("resume-aaa1")
 eq(#launched, 1, "ok row resumes")
-eq(launched[1], "cd '/tmp/o'\\''neil' && exec claude --resume 'aaa1'", "ok resume cwd")
+eq(launched[1], "cd '/tmp/o'\\''neil' && exec 'claude' --resume 'aaa1'", "ok resume cwd")
 click("resume-ddd4")
 eq(#launched, 2, "relocated row resumes")
-eq(launched[2], "cd '/real' && exec claude --resume 'ddd4'", "relocated resumes from the real folder")
+eq(launched[2], "cd '/real' && exec 'claude' --resume 'ddd4'", "relocated resumes from the real folder")
 
 -- Moved / Orphan filters: one at a time, combined with Empty and search.
 local function countOf(key)
