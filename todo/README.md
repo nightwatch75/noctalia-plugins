@@ -28,6 +28,7 @@ noctalia msg panel-toggle nightwatch75/todo:panel
 | Action                           | Effect                                               |
 |-----------------------------------|-------------------------------------------------------|
 | Left click (bar glyph)            | Open/close the To Do panel                            |
+| Middle click (bar glyph)          | Add the clipboard text as a task (one line, up to 500 characters; stored in plain text) |
 | **+** or **N** (panel)            | Add a task at the top of the list, editing it right away |
 | Sort toggle (panel header) or **S** | Switch ordering between **Priority** and **Manual** |
 | Colour chip (row)                 | Cycle the task's priority: important → medium → low  |

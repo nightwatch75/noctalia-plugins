@@ -1103,6 +1103,17 @@ render = function()
     panel.render(ui.column({ key = "view-list", flexGrow = 1, gap = 12, align = "stretch" }, parts))
 end
 
+-- Text sent by the bar widget's middle click while the panel is open.
+noctalia.state.watch("todo_add", function(request)
+    if type(request) ~= "table" or type(request.text) ~= "string" or not loaded then
+        return
+    end
+    table.insert(items, 1, { id = nextId, text = request.text, priority = "medium", done = false })
+    nextId += 1
+    save()
+    render()
+end)
+
 function onOpen(_context)
     folder = todoFolder()
     filePath = folder .. "/" .. FILE_NAME

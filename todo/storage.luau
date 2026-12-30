@@ -104,4 +104,34 @@ function storage.save(filePath, items, sortMode, hideCompleted, showCount)
     return noctalia.writeFile(filePath, encoded)
 end
 
+local MAX_QUICK_CHARS = 500
+
+-- One clean line out of arbitrary text (a clipboard); nil when there is
+-- nothing usable.
+function storage.cleanText(raw)
+    if type(raw) ~= "string" or utf8.len(raw) == nil then
+        return nil
+    end
+    local text = noctalia.string.trim((raw:gsub("[%c%s]+", " ")))
+    if utf8.len(text) > MAX_QUICK_CHARS then
+        text = text:sub(1, utf8.offset(text, MAX_QUICK_CHARS + 1) - 1)
+    end
+    return text ~= "" and text or nil
+end
+
+-- Adds a task at the top of filePath, for callers that do not hold the list in
+-- memory. A file that exists but cannot be read back is left alone: saving
+-- over it would lose its tasks. Returns ok.
+function storage.quickAdd(filePath, text)
+    if noctalia.fileExists(filePath) then
+        local raw = noctalia.readFile(filePath)
+        if raw == nil or (raw:match("%S") and type(noctalia.json.decode(raw)) ~= "table") then
+            return false
+        end
+    end
+    local state = storage.load(filePath)
+    table.insert(state.items, 1, { id = state.nextId, text = text, priority = "medium", done = false })
+    return (storage.save(filePath, state.items, state.sortMode, state.hideCompleted, state.showCount))
+end
+
 return storage
