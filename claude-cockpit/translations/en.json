@@ -44,6 +44,7 @@
   "models_this_week": "Models This Week",
   "month": "Month",
   "msgs": "msgs",
+  "notify_action_focus": "Open terminal",
   "no": "Cancel",
   "no_plugins": "No plugins or skills installed",
   "no_preview": "No preview available",
@@ -134,6 +135,10 @@
     "waiting_badge": {
       "label": "Needs-you badge",
       "description": "Show a red overlay badge with the number of sessions waiting for you, above fullscreen windows. Keeps polling live sessions every 2 seconds while on."
+    },
+    "waiting_notify": {
+      "label": "Needs-you notification",
+      "description": "Notify when a session starts waiting for you, with a button that opens its terminal. Keeps polling live sessions every 2 seconds while on."
     },
     "display_mode": {
       "label": "Display mode",
