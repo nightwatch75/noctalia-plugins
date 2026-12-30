@@ -18,10 +18,7 @@
 -- rise, so the first to chime stamps "todo_overdue_chime" in the shared plugin
 -- state and the others stay quiet for a few seconds.
 --
--- Middle click adds the clipboard text as a task. With the panel closed the
--- widget writes todo.json itself; with it open the panel holds the list in
--- memory and would overwrite that write, so the text goes to it instead
--- (shared "todo_add" = { nonce, text }).
+-- Middle click adds the clipboard text as a task (storage.addFromOutside).
 --
 -- Left click is NOT wired here: plugin.toml declares it as a [widget.actions]
 -- default (`left = "panel-toggle nightwatch75/todo:panel"`, plugin_api >= 14),
@@ -32,7 +29,6 @@
 local dates = require("./dates.luau")
 local storage = require("./storage.luau")
 
-local FILE_NAME = "todo.json"
 local OVERDUE_SOUND = "todo-overdue" -- name registered with noctalia.sound.load
 local TICK_MS, BLINK_TICK_MS = 2000, 1000
 local CHIME_QUIET_S = 5 -- another instance's chime this recent silences ours
@@ -50,20 +46,6 @@ local soundReady = false
 local tickMs = TICK_MS
 local failedReads = 0 -- consecutive reads that returned no data
 local watchedFile = nil -- the file lastOverdue refers to
-
-local function todoDir()
-    local dir = noctalia.getConfig("todo_folder")
-    if dir == nil or dir == "" then
-        dir = noctalia.expandPath("~/Documents/Todo")
-    else
-        dir = noctalia.expandPath(dir)
-    end
-    return (dir:gsub("/+$", ""))
-end
-
-local function todoFile()
-    return todoDir() .. "/" .. FILE_NAME
-end
 
 -- Returns pending (not-done), total, showCount, overdue. Counts are 0 on a
 -- missing/empty/malformed file; showCount defaults true (the panel header's
@@ -155,7 +137,7 @@ local function refreshPending()
         return
     end
     reading = true
-    local file = todoFile()
+    local file = storage.file()
     local ok = noctalia.readFileAsync(file, function(data, err)
         reading = false
         if data == nil then
@@ -207,19 +189,9 @@ function onMiddleClick()
     local text = storage.cleanText(noctalia.clipboardText())
     if text == nil then
         noctalia.notifyError(noctalia.tr("title"), noctalia.tr("clipboard_empty"))
-        return
-    end
-    if open then
-        noctalia.state.set("todo_add", { nonce = noctalia.nowMs(), text = text })
-    else
-        noctalia.mkdirAll(todoDir())
-        if not storage.quickAdd(todoFile(), text) then
-            noctalia.notifyError(noctalia.tr("title"), noctalia.tr("quick_add_failed"))
-            return
-        end
+    elseif storage.addFromOutside(text) then
         refreshPending()
     end
-    noctalia.notify(noctalia.tr("title"), text)
 end
 
 noctalia.state.watch("todo_open", function(value)

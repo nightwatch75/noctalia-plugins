@@ -15,6 +15,10 @@
   "events_title": "Next 24 hours",
   "hide_completed": "Hide completed",
   "hide_count": "Hide count",
+  "launcher": {
+    "add": "Press Enter to add this task",
+    "hint": "Type the task to add"
+  },
   "menu_delete": "Delete task",
   "menu_done": "Mark as done",
   "menu_due": "Due date…",

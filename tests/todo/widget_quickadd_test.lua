@@ -56,6 +56,11 @@ clip = string.rep("è", 600)
 onMiddleClick()
 assert(utf8.len(written.tasks[1].text) == 500, "capped on a character boundary")
 
+reset({})
+clip = "x" .. string.rep("è", 100000)
+onMiddleClick()
+assert(utf8.len(written.tasks[1].text) == 500, "huge clipboard, cut between characters")
+
 for _, bad in ipairs({ "", "  \n ", "\255\254" }) do
     reset({})
     clip = bad
@@ -86,6 +91,7 @@ assert(written.tasks[1].text == "x")
 -- panel open: hand over, do not write
 reset({})
 watchers.todo_open(true)
+store.todo_open = true
 clip = "from bar"
 onMiddleClick()
 assert(written == nil and store.todo_add.text == "from bar" and store.todo_add.nonce == 42)
